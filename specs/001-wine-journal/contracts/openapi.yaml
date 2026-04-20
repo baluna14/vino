@@ -1,0 +1,358 @@
+openapi: 3.1.0
+info:
+  title: Wine Journal API
+  version: 0.1.0
+  description: |
+    Single-user wine journaling API. No authentication in v1.
+servers:
+  - url: /api
+
+paths:
+  /wines:
+    get:
+      summary: List or search wines (grouped by normalized name)
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, maximum: 200 }
+      responses:
+        "200":
+          description: Grouped wine list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WineGroupList" }
+    post:
+      summary: Create a new wine with its first record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateWineRequest" }
+      responses:
+        "201":
+          description: Wine + first record created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WineWithRecord" }
+        "409":
+          description: Wine with same (normalizedName, vintage) already exists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WineExistsError" }
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /wines/{id}:
+    get:
+      summary: Fetch wine detail (records, priceTrend, vintages)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Wine detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WineDetail" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /wines/{id}/records:
+    post:
+      summary: Attach a new record to an existing wine
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecordInput" }
+      responses:
+        "201":
+          description: Record created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Record" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /records/{id}:
+    patch:
+      summary: Edit a record. May re-key to a different wine if name/vintage changes.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecordPatch" }
+      responses:
+        "200":
+          description: Updated record (with resulting wineId)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecordWithWine" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      summary: Delete a record; wine is auto-deleted if last record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Deletion result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeleteRecordResult" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /photos:
+    post:
+      summary: Upload a photo (multipart). Server stores it under ./data/photos/.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Photo stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [photoKey]
+                properties:
+                  photoKey: { type: string }
+        "413":
+          description: Photo too large
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "415":
+          description: Unsupported photo type
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /photos/{key}:
+    get:
+      summary: Stream a stored photo back to the client
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Raw image bytes
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        "404":
+          description: Unknown key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+components:
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationError:
+      description: Input failed validation
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            fields:
+              type: object
+              additionalProperties: { type: string }
+
+    WineExistsError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, existingWineId]
+          properties:
+            code: { type: string, const: WINE_EXISTS }
+            message: { type: string }
+            existingWineId: { type: string, format: uuid }
+
+    WineSummary:
+      type: object
+      required: [id, vintage, recordCount]
+      properties:
+        id: { type: string, format: uuid }
+        vintage: { type: integer, nullable: true }
+        recordCount: { type: integer }
+        coverPhotoUrl: { type: string, format: uri, nullable: true }
+        latestRating: { type: integer, minimum: 1, maximum: 5, nullable: true }
+
+    WineGroup:
+      type: object
+      required: [normalizedName, displayName, wines]
+      properties:
+        normalizedName: { type: string }
+        displayName: { type: string }
+        wines:
+          type: array
+          items: { $ref: "#/components/schemas/WineSummary" }
+
+    WineGroupList:
+      type: object
+      required: [groups, total]
+      properties:
+        groups:
+          type: array
+          items: { $ref: "#/components/schemas/WineGroup" }
+        total: { type: integer }
+
+    RecordInput:
+      type: object
+      required: [tastingDate, price]
+      properties:
+        tastingDate: { type: string, format: date }
+        price: { type: string, pattern: "^\\d+(\\.\\d{1,2})?$" }
+        purchasePlace: { type: string, nullable: true }
+        rating: { type: integer, minimum: 1, maximum: 5, nullable: true }
+        notes: { type: string, nullable: true }
+        photoKey: { type: string, nullable: true }
+
+    RecordPatch:
+      allOf:
+        - $ref: "#/components/schemas/RecordInput"
+        - type: object
+          properties:
+            name: { type: string }
+            vintage: { type: integer, nullable: true }
+
+    Record:
+      type: object
+      required: [id, wineId, tastingDate, price]
+      properties:
+        id: { type: string, format: uuid }
+        wineId: { type: string, format: uuid }
+        tastingDate: { type: string, format: date }
+        price: { type: string }
+        purchasePlace: { type: string, nullable: true }
+        rating: { type: integer, minimum: 1, maximum: 5, nullable: true }
+        notes: { type: string, nullable: true }
+        photoUrl: { type: string, format: uri, nullable: true }
+
+    RecordWithWine:
+      allOf:
+        - $ref: "#/components/schemas/Record"
+        - type: object
+          properties:
+            wineMerged: { type: boolean, description: "true when the patch re-keyed to a different wine" }
+
+    CreateWineRequest:
+      type: object
+      required: [name, record]
+      properties:
+        name: { type: string, minLength: 1 }
+        vintage: { type: integer, nullable: true }
+        record: { $ref: "#/components/schemas/RecordInput" }
+
+    WineDetail:
+      type: object
+      required: [wine, records, priceTrend, vintages]
+      properties:
+        wine:
+          type: object
+          required: [id, displayName]
+          properties:
+            id: { type: string, format: uuid }
+            displayName: { type: string }
+            vintage: { type: integer, nullable: true }
+            coverPhotoUrl: { type: string, format: uri, nullable: true }
+        records:
+          type: array
+          items: { $ref: "#/components/schemas/Record" }
+        priceTrend:
+          type: array
+          items:
+            type: object
+            required: [date, price]
+            properties:
+              date: { type: string, format: date }
+              price: { type: string }
+        vintages:
+          type: array
+          items:
+            type: object
+            required: [wineId, vintage, recordCount]
+            properties:
+              wineId: { type: string, format: uuid }
+              vintage: { type: integer, nullable: true }
+              avgRating: { type: number, nullable: true }
+              minPrice: { type: string }
+              maxPrice: { type: string }
+              recordCount: { type: integer }
+
+    WineWithRecord:
+      type: object
+      required: [wine, record]
+      properties:
+        wine:
+          type: object
+          required: [id, displayName]
+          properties:
+            id: { type: string, format: uuid }
+            displayName: { type: string }
+            vintage: { type: integer, nullable: true }
+        record: { $ref: "#/components/schemas/Record" }
+
+    DeleteRecordResult:
+      type: object
+      required: [recordId, wineDeleted, wineId]
+      properties:
+        recordId: { type: string, format: uuid }
+        wineDeleted: { type: boolean }
+        wineId: { type: string, format: uuid }
