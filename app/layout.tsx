@@ -6,16 +6,10 @@ export const metadata: Metadata = {
   description: "Personal wine journal.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
-      <body className="min-h-screen bg-neutral-50 text-neutral-900 antialiased">
-        {children}
-      </body>
+      <body className="min-h-screen bg-neutral-50 text-neutral-900 antialiased">{children}</body>
     </html>
   );
 }

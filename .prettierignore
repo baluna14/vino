@@ -1,0 +1,9 @@
+.next
+node_modules
+data
+pnpm-lock.yaml
+prisma/migrations
+specs
+CLAUDE.md
+.specify
+.claude
