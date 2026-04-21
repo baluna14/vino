@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export type TimelineRecord = {
   id: string;
   tastingDate: Date | string;
@@ -53,6 +55,13 @@ export function Timeline({ records }: { records: TimelineRecord[] }) {
                   <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-700">{r.notes}</p>
                 )}
               </div>
+              <Link
+                href={`/records/${r.id}/edit`}
+                aria-label={`${date.toISOString().slice(0, 10)} 기록 편집`}
+                className="shrink-0 text-sm text-neutral-500 hover:text-neutral-900 hover:underline"
+              >
+                편집
+              </Link>
             </div>
           </li>
         );
