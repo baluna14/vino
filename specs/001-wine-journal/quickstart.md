@@ -174,6 +174,35 @@ _None yet beyond 2026-04-21; update this block after each full run._
   contiguous ordering; may be worth UI-level grouping later.
 -->
 
+<!--
+  2026-04-21 — Phase 6 (US4 vintage compare) close-out.
+
+  Automated (9/9):
+    1. Empty DB + ?name=zzz → 404.
+    2. Seed 3 wines (Château Margaux 2015, chateau margaux 2016, Petrus 2019).
+    3. /wines/compare?name=chateau%20margaux → 200, 2 vintage columns.
+    4. /wines/compare?name=chateau+margaux (+ encoding) → 200.
+    5. /wines/compare?name=petrus → 200, single-column (not an error).
+    6. /wines/compare?name=nonexistent → 404.
+    7. /wines/compare (no name) → 404.
+    8. /wines/<margaux-id> renders "빈티지 비교" link (sibling > 0).
+    9. /wines/<petrus-id> hides the link (sibling === 0).
+       Sibling-gate behavior from T032 is consistent post-Phase 6.
+
+  Manual (7/7, user-verified):
+    A. Detail → "빈티지 비교" → compare page with 2 vintage columns.
+    B. Column header link → that wine's detail page.
+    C. All 5 rows render (— placeholders where data missing).
+    D. "목록으로" → /.
+    E. Petrus detail: "빈티지 비교" not shown.
+    F. /wines/compare?name=garbage → 404.
+    G. /wines/compare (no name) → 404.
+
+  T041 closed partial earlier this round: (a) detail-page entry point
+  shipped in T032; (b) search-group header entry point blocked on the
+  T046 UI-grouping decision.
+-->
+
 ## 4. Verify User Story 2 (record-on-existing-wine)
 
 ```bash
