@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SearchBar from "@/components/SearchBar";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,12 +17,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="text-lg font-semibold">
               Wine Journal
             </Link>
-            {/*
-              SearchBar slot — to be implemented in US3 (T023/T038).
-              Kept as a reserved empty flex region so the header height
-              (h-14) and layout don't shift when the component mounts.
-            */}
-            <div className="flex-1" data-slot="search-bar" />
+            <div className="flex-1">
+              <SearchBar />
+            </div>
           </div>
         </header>
         <main className="mx-auto max-w-4xl p-6">{children}</main>
