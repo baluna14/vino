@@ -21,5 +21,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (T004 adds more)
-.env*.local
+# env files (real values — .env.example is tracked)
+.env
+.env.local
+.env.*.local
+
+# runtime data (SQLite DB, uploaded photos)
+/data/
