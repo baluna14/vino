@@ -7,6 +7,73 @@ import { deletePhoto } from "@/lib/photos";
 import { CreateWineWithRecordSchema } from "@/lib/schemas";
 
 /**
+ * GET /api/wines
+ *
+ * List or search wines. When `?q=<term>` is provided, filter by
+ * `normalizedName LIKE '%<normalized-q>%'`. Results are grouped by
+ * `normalizedName` so same-name wines across vintages surface as a
+ * single group (FR-006). When `q` is absent every wine becomes its
+ * own single-element group — the envelope is uniform either way.
+ *
+ * Note: the in-app home page (T035) queries Prisma directly per
+ * plan.md's no-service-layer rule; this endpoint is kept for
+ * hypothetical external consumers and contract parity with
+ * contracts/api.md.
+ */
+export async function GET(req: Request): Promise<NextResponse> {
+  const url = new URL(req.url);
+  const qRaw = url.searchParams.get("q");
+  const q = qRaw ? normalizeName(qRaw) : "";
+  const limitParam = url.searchParams.get("limit");
+  const limit = Math.min(200, Math.max(1, Number(limitParam) || 50));
+
+  const wines = await prisma.wine.findMany({
+    where: q ? { normalizedName: { contains: q } } : undefined,
+    orderBy: [{ normalizedName: "asc" }, { vintage: "asc" }],
+    include: { _count: { select: { records: true } } },
+    take: limit,
+  });
+
+  const groupMap = new Map<
+    string,
+    {
+      normalizedName: string;
+      displayName: string;
+      wines: {
+        id: string;
+        vintage: number | null;
+        recordCount: number;
+        coverPhotoKey: string | null;
+      }[];
+    }
+  >();
+
+  for (const w of wines) {
+    const existing = groupMap.get(w.normalizedName);
+    const entry = {
+      id: w.id,
+      vintage: w.vintage,
+      recordCount: w._count.records,
+      coverPhotoKey: w.coverPhotoKey,
+    };
+    if (existing) {
+      existing.wines.push(entry);
+    } else {
+      groupMap.set(w.normalizedName, {
+        normalizedName: w.normalizedName,
+        displayName: w.displayName,
+        wines: [entry],
+      });
+    }
+  }
+
+  return NextResponse.json({
+    groups: Array.from(groupMap.values()),
+    total: wines.length,
+  });
+}
+
+/**
  * POST /api/wines
  *
  * Creates a Wine together with its first Record atomically (US1).
