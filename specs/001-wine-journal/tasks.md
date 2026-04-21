@@ -55,7 +55,7 @@ every user-story phase.
 
 **Tests for Foundational**
 
-- [ ] T017 [P] Unit test `lib/normalize.ts` in `tests/unit/normalize.test.ts`: assert case-insensitive, whitespace-collapsing, accent-stripping equivalence (e.g., `"Château  Margaux"` ≡ `"chateau margaux"`)
+- [ ] T017 [P] Unit test `lib/normalize.ts` in `tests/unit/normalize.test.ts`: assert case-insensitive, whitespace-collapsing, accent-stripping equivalence (e.g., `"Château  Margaux"` ≡ `"chateau margaux"`). **Shipped in the same commit as T011** — the function and its identity-contract test are a pair, and keeping them in one commit preserves the TDD intent even though the test was written alongside rather than first.
 - [ ] T018 [P] Unit test `lib/schemas.ts` in `tests/unit/schemas.test.ts`: Zod rejects negative price, zero price, rating 0/6, missing/blank name; accepts minimal valid payload
 
 **Checkpoint**: Foundation ready — user story phases can now proceed.
