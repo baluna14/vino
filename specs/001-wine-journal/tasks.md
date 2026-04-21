@@ -120,11 +120,11 @@ navigates to `/new` with the query pre-filled.
 
 ### Implementation for User Story 3
 
-- [ ] T034 [US3] Extend `GET /api/wines` in `app/api/wines/route.ts`: accept `?q=<term>`; normalize the term with `lib/normalize.ts`; query wines with `normalizedName LIKE '%q%'`; return `{ groups, total }` per contract. When `q` is absent, return every wine as a single-element group each
-- [ ] T035 [US3] Update `app/page.tsx` to read the `q` search-param, call `prisma.wine.findMany` (direct, not via the API) with the normalized pattern, render grouped results. Empty-result state shows "검색 결과 없음" + a `/new?name=<q>` link
-- [ ] T036 [US3] Update `app/new/page.tsx` to pre-populate the name field from `?name=` when present, so the "새 와인 등록" hand-off from search → creation is a single click
-- [ ] T037 [P] [US3] Add a "기존 기록 있음" visual badge to `components/WineCard.tsx` (always true in current data model — a wine only exists when it has ≥1 record — so the badge visibly reassures rather than gates). Spec FR-007
-- [ ] T038 [US3] Wire `components/SearchBar.tsx` submission behavior end-to-end: Enter key submits to `/?q=<term>`; clearing the field returns to the unfiltered home state
+- [x] T034 [US3] Extend `GET /api/wines` in `app/api/wines/route.ts`: accept `?q=<term>`; normalize the term with `lib/normalize.ts`; query wines with `normalizedName LIKE '%q%'`; return `{ groups, total }` per contract. When `q` is absent, return every wine as a single-element group each
+- [x] T035 [US3] Update `app/page.tsx` to read the `q` search-param, call `prisma.wine.findMany` (direct, not via the API) with the normalized pattern, render grouped results. Empty-result state shows "검색 결과 없음" + a `/new?name=<q>` link
+- [x] T036 [US3] Update `app/new/page.tsx` to pre-populate the name field from `?name=` when present, so the "새 와인 등록" hand-off from search → creation is a single click
+- [x] T037 [P] [US3] Add a "기존 기록 있음" visual badge to `components/WineCard.tsx` (always true in current data model — a wine only exists when it has ≥1 record — so the badge visibly reassures rather than gates). Spec FR-007. **Shipped in the same commit as T035** — WineCard's prop already existed from T022; T037 was a one-line flip at the render site.
+- [x] T038 [US3] Wire `components/SearchBar.tsx` submission behavior end-to-end: Enter key submits to `/?q=<term>`; clearing the field returns to the unfiltered home state. **No additional work needed**: T023 already implements both — the `<form onSubmit>` handler does `router.push(trimmed ? /?q=<encoded> : "/")`, and a `<input type="search">` inside that form sends on Enter natively. Closure of the US3 ↔ home page wiring happens in T035 where the home page reads `searchParams.q` and filters; that part is now in place too.
 
 **Checkpoint**: US3 fully functional — search finds, groups, and gracefully hands off to creation.
 
