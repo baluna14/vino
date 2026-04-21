@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
 /**
  * New-wine form (US1 golden path).
@@ -31,7 +31,18 @@ function translateFieldError(path: string, raw: string): string {
 }
 
 export default function NewWinePage() {
+  // Suspense wrapper: useSearchParams() inside NewWineForm would
+  // otherwise bail the whole page out of static prerender.
+  return (
+    <Suspense fallback={null}>
+      <NewWineForm />
+    </Suspense>
+  );
+}
+
+function NewWineForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [photoKey, setPhotoKey] = useState<string | null>(null);
   const [photoStatus, setPhotoStatus] = useState<PhotoStatus>("idle");
@@ -41,6 +52,11 @@ export default function NewWinePage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [existingWineId, setExistingWineId] = useState<string | null>(null);
+
+  // Seed the name input from ?name= for the search → "새 와인 등록"
+  // hand-off (T036). The URL param wins only on the initial render;
+  // subsequent edits are fully user-controlled.
+  const [nameInput, setNameInput] = useState(searchParams.get("name") ?? "");
 
   // Controlled just enough to soft-warn on far-future vintages.
   // spec Edge Case: "미래 연도(예: 현재 연도+2 이상)는 경고하되 저장은 허용".
@@ -161,6 +177,8 @@ export default function NewWinePage() {
             type="text"
             required
             maxLength={255}
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
             className={inputClass}
           />
         </Field>
