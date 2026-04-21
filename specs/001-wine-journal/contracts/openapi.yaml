@@ -159,6 +159,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: Photo processing failed (corrupt image / HEIC decoder missing / thumbnail generation error)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /photos/{key}:
     get:

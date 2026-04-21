@@ -210,6 +210,7 @@ an unknown key return 404.
 | `WINE_EXISTS`  | 409  | POST /api/wines would duplicate identity key.          |
 | `PHOTO_TOO_LARGE` | 413 | Photo size > 10 MB.                                   |
 | `PHOTO_UNSUPPORTED_TYPE` | 415 | Photo content-type not allowed.                 |
+| `PHOTO_PROCESSING_FAILED` | 422 | sharp decoder threw (corrupt image, missing libheif for HEIC, thumbnail generation failure). Client-side cause → treat as invalid payload, not a server bug. |
 | `INTERNAL`     | 500  | Unhandled.                                             |
 
 Contract tests in `tests/contract/` assert every 2xx shape and every documented error

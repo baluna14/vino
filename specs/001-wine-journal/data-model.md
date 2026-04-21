@@ -153,23 +153,42 @@ model Record {
 }
 ```
 
-Raw-SQL CHECKs added via a follow-up migration:
+Raw-SQL CHECK constraints added via a follow-up migration
+(`prisma/migrations/20260421021955_add_record_checks/migration.sql`).
+Prisma 5 can't emit CHECK constraints natively, and SQLite can't
+add CHECK via `ALTER TABLE`, so the records table is rebuilt with
+the constraints in place. (The table is empty at migration time,
+making the rebuild effectively free; doing it before rows exist
+is the right time.)
 
 ```sql
--- Prisma doesn't emit CHECK natively; apply in a manual migration step.
-CREATE TRIGGER records_price_positive
-BEFORE INSERT ON records
-WHEN NEW.price <= 0
-BEGIN
-  SELECT RAISE(ABORT, 'price must be > 0');
-END;
+-- 1. Create the new table with identical columns + CHECK constraints.
+CREATE TABLE "records_new" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "wineId" TEXT NOT NULL,
+    "tastingDate" DATETIME NOT NULL,
+    "price" REAL NOT NULL CHECK ("price" > 0),
+    "purchasePlace" TEXT,
+    "rating" INTEGER CHECK ("rating" IS NULL OR "rating" BETWEEN 1 AND 5),
+    "notes" TEXT,
+    "photoKey" TEXT,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL,
+    CONSTRAINT "records_wineId_fkey" FOREIGN KEY ("wineId") REFERENCES "wines" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
 
-CREATE TRIGGER records_rating_range
-BEFORE INSERT ON records
-WHEN NEW.rating IS NOT NULL AND NEW.rating NOT BETWEEN 1 AND 5
-BEGIN
-  SELECT RAISE(ABORT, 'rating must be 1..5');
-END;
+-- 2. Copy rows (none expected at this point).
+INSERT INTO "records_new" SELECT * FROM "records";
+
+-- 3. Swap names.
+DROP TABLE "records";
+ALTER TABLE "records_new" RENAME TO "records";
+
+-- 4. Recreate the (wineId, tastingDate DESC) index dropped with the old table.
+CREATE INDEX "records_wineId_tastingDate_idx" ON "records"("wineId", "tastingDate" DESC);
 ```
 
-(Equivalent triggers on UPDATE.)
+Native CHECK constraints are shorter than the BEFORE INSERT /
+UPDATE trigger approach this document originally described,
+enforced by the engine (not an interpreter hop), and expressed in
+one place on the column rather than in four separate triggers.
