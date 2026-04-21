@@ -42,6 +42,14 @@ export default function NewWinePage() {
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [existingWineId, setExistingWineId] = useState<string | null>(null);
 
+  // Controlled just enough to soft-warn on far-future vintages.
+  // spec Edge Case: "미래 연도(예: 현재 연도+2 이상)는 경고하되 저장은 허용".
+  const [vintageInput, setVintageInput] = useState("");
+  const currentYear = new Date().getFullYear();
+  const vintageNumber = vintageInput.trim() === "" ? null : Number(vintageInput);
+  const isFutureVintage =
+    vintageNumber != null && Number.isFinite(vintageNumber) && vintageNumber > currentYear + 1;
+
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -166,8 +174,13 @@ export default function NewWinePage() {
             step={1}
             inputMode="numeric"
             placeholder="예: 2018 (없으면 비워두세요)"
+            value={vintageInput}
+            onChange={(e) => setVintageInput(e.target.value)}
             className={inputClass}
           />
+          {isFutureVintage && !fieldErrors.vintage && (
+            <p className="text-sm text-amber-700">미래 빈티지가 맞나요? 저장은 가능합니다.</p>
+          )}
         </Field>
 
         <Field label="구매 가격" htmlFor="price" error={fieldErrors.price}>
