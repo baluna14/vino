@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import SearchBar from "@/components/SearchBar";
 import "./globals.css";
 
@@ -18,7 +19,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Wine Journal
             </Link>
             <div className="flex-1">
-              <SearchBar />
+              {/* Suspense boundary required by Next 15 because SearchBar
+                  calls useSearchParams(); without this, static
+                  prerender bails on every page in the shell. */}
+              <Suspense fallback={null}>
+                <SearchBar />
+              </Suspense>
             </div>
           </div>
         </header>
