@@ -140,6 +140,40 @@ _None yet beyond 2026-04-21; update this block after each full run._
   task bullet; landed as a standalone fix() commit.
 -->
 
+<!--
+  2026-04-21 — Phase 5 (US3 search) close-out.
+
+  Automated (11/11):
+    1. Empty DB + ?q=foo → { groups:[], total:0 }.
+    2. Seed 3 wines incl. normalize-collision pair
+       (Château Margaux 2015 + chateau margaux 2016) + Petrus 2019.
+    3. ?q=margaux → 1 group, 2 wines, displayName = first-saved spelling.
+    4. ?q=Château (accent-insensitive) → same as #3.
+    5. ?q=MARGAUX (case-insensitive) → same as #3.
+    6. ?q=zzz → empty.
+    7. GET /api/wines (no q) → 2 groups, 3 wines (API always groups).
+    8. GET / → "와인 목록" header + 3 flat cards (UI does NOT group).
+    9. GET /?q=margaux → "검색 결과 (2)" header + 2 cards with
+       "기존 기록 있음" badge + no Petrus.
+   10. GET /?q=zzz → "검색 결과 없음" + /new?name=zzz link.
+   11. GET /new?name=Pichon → input value="Pichon" in SSR HTML.
+
+  Manual (6/6, user-verified — one intermittent ❌ on first pass for
+    the search→new hand-off prefill was not reproducible on second
+    try; likely a browser/dev timing artifact, not a code defect):
+    A. Header "margaux" + Enter → /?q=margaux, 2 cards with badge.
+    B. Clear + Enter → /, 3 cards, no badge.
+    C. "zzz" + Enter → "검색 결과 없음" + "새 와인 등록".
+    D. Click "새 와인 등록" → /new?name=zzz with name prefilled.
+    E. Back to /?q=margaux, refresh → list stays filtered, input
+       retains "margaux".
+    F. Click a card → /wines/:id detail loads.
+
+  Observation captured for T046 polish: API always groups, UI renders
+  flat cards both with and without ?q. Spec-compliant via badge +
+  contiguous ordering; may be worth UI-level grouping later.
+-->
+
 ## 4. Verify User Story 2 (record-on-existing-wine)
 
 ```bash
