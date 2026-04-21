@@ -51,7 +51,7 @@ every user-story phase.
 - [ ] T013 [P] Implement photo helper in `lib/photos.ts`: `savePhoto(file: File)` (writes original + 400×400 thumbnail via `sharp`, HEIC→JPEG conversion, 10 MB limit, allowed MIME list), `readPhoto(key)`, `deletePhoto(key)`. Files land under `./data/photos/`
 - [ ] T014 [P] Create root layout in `app/layout.tsx` with Tailwind base styles and a reserved header slot where `<SearchBar />` will mount in US3. Layout stays a server component; a placeholder element (comment + empty space) holds the slot — the real `<SearchBar />` lands in T023/T038. **Scope trimmed in this session**: the original wording "global `<SearchBar />` slot" was reading as "build the SearchBar", which duplicates Phase 5 (T023, T034–T038). Building only the slot here avoids the overlap and keeps the component's lifecycle inside US3's story boundary.
 - [ ] T015 [P] Create shared error-response helper (small inline function in `lib/schemas.ts` or a dedicated `lib/errors.ts`) that formats `{ error: { code, message, fields? } }` per the API contract
-- [ ] T016 Bootstrap local data dirs on first run: `mkdir -p data/photos` — documented in README/quickstart and enforced by `lib/photos.ts` (create on first write)
+- [x] T016 Bootstrap local data dirs on first run: `mkdir -p data/photos` — documented in README/quickstart and enforced by `lib/photos.ts` (create on first write). **No additional work needed**: directory bootstrap is handled lazily by `ensureDir()` in `lib/photos.ts` (shipped in T013), `quickstart.md` already documents the `mkdir -p data/photos` step, and README creation is deferred to T046 polish.
 
 **Tests for Foundational**
 
