@@ -153,7 +153,7 @@ export default function NewWinePage() {
     <section className="mx-auto max-w-xl">
       <h1 className="text-2xl font-semibold">새 와인 추가</h1>
 
-      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
         <Field label="이름" htmlFor="name" error={fieldErrors.name}>
           <input
             id="name"
@@ -248,8 +248,16 @@ export default function NewWinePage() {
           {photoStatus === "uploading" && (
             <p className="text-sm text-neutral-500">사진 업로드 중…</p>
           )}
-          {photoStatus === "success" && (
-            <p className="text-sm text-emerald-700">사진 업로드 완료</p>
+          {photoStatus === "success" && photoKey && (
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/photos/${photoKey.replace(/\.(jpg|jpeg|png|webp)$/i, "_thumb.jpg")}`}
+                alt="업로드한 사진 미리보기"
+                className="h-16 w-16 rounded-md object-cover"
+              />
+              <p className="text-sm text-emerald-700">사진 업로드 완료</p>
+            </div>
           )}
           {photoStatus === "error" && (
             <p className="text-sm text-red-700">

@@ -16,7 +16,7 @@ That's it. No Docker, no Postgres, no S3, no MinIO.
 
 ```bash
 pnpm install
-cp .env.example .env.local          # sets DATABASE_URL="file:./data/wine-journal.db"
+cp .env.example .env                 # sets DATABASE_URL, read by Prisma CLI and Next
 pnpm prisma migrate deploy          # creates ./data/wine-journal.db and schema
 mkdir -p data/photos                # where uploaded photos live
 ```
@@ -30,29 +30,76 @@ pnpm dev                            # http://localhost:3000
 First boot is idempotent: if `./data/wine-journal.db` or `./data/photos/` already exist,
 nothing is overwritten.
 
-## 3. Smoke-test the golden path (User Story 1)
+## 3. US1 smoke-test checklist
+
+Run the dev server once and exercise both the API and UI layers against the same
+process. The `[automated]` items are curl- / sqlite3- checkable and can run in any
+session; the `[manual — browser]` items require the real UI.
+
+### 3.0 Start the dev server
 
 ```bash
-# Open the wine list; expect empty state
-open http://localhost:3000
-
-# Upload a photo (multipart) and save its returned key:
-curl -s -X POST localhost:3000/api/photos \
-  -F "file=@./example.jpg" | tee upload.json
-# → {"photoKey":"ab12cd34.jpg"}
-
-# Create the wine with its first record:
-curl -s -X POST localhost:3000/api/wines \
-  -H "content-type: application/json" \
-  -d '{
-    "name":"Chateau Margaux",
-    "vintage":2018,
-    "record":{"tastingDate":"2026-04-15","price":"950.00","rating":5,"notes":"Silky.",
-              "photoKey":"ab12cd34.jpg"}
-  }'
+pnpm dev                                 # listens on http://localhost:3000
+# Confirm it accepts requests before moving on:
+curl -fs -o /dev/null http://localhost:3000/ && echo "ready"
 ```
 
-Expect `201` with `{ wine, record }`. Reloading the home page shows the wine card.
+Keep it running for both checklists. Reset state between runs with:
+
+```bash
+sqlite3 data/wine-journal.db "DELETE FROM records; DELETE FROM wines;"
+rm -f data/photos/*
+```
+
+### 3.1 Automated checks
+
+| # | Check | How |
+|---|-------|-----|
+| 1 | `POST /api/photos` with a real JPEG → 201 + `photoKey`. `data/photos/` has original + `_thumb`. | `curl -X POST localhost:3000/api/photos -F "file=@/tmp/test.jpg"` then `ls data/photos/` |
+| 2 | `POST /api/wines` with that photoKey → 201 `{wine, record}`. Row appears in both tables. | `curl -X POST localhost:3000/api/wines -H 'content-type: application/json' -d '{"name":"Test","price":100,"photoKey":"<key>"}'` then `sqlite3 data/wine-journal.db "SELECT COUNT(*) FROM wines; SELECT COUNT(*) FROM records;"` |
+| 3 | Photo-less create → 201, `record.photoKey = null`. | Same POST without `photoKey` |
+| 4 | Blank name → 422 `fields.name`. | POST with `"name":"   "` |
+| 5 | Price 0 → 422 `fields.price`. | POST with `"price":0` |
+| 6 | Price -10 → 422 `fields.price`. | POST with `"price":-10` |
+| 7 | >10 MB photo → 413 `PHOTO_TOO_LARGE`. | Create a 11 MB file (`dd if=/dev/zero of=/tmp/big.jpg bs=1m count=11`) and POST it |
+| 8 | Wrong MIME (text file) → 415 `PHOTO_UNSUPPORTED_TYPE`. | `echo x > /tmp/t.txt` then POST that |
+| 9 | Duplicate name+vintage → 409 `WINE_EXISTS` + `existingWineId`. Orphan photo cleaned up. | Upload a second photo, POST same name as step 2, then `ls data/photos/` — second photo pair should be gone |
+| 10 | Empty home renders "기록이 없습니다". | `curl -s localhost:3000/` \| `grep 기록이` |
+| 11 | Home with ≥1 wine renders the displayName and "회" count suffix. | After step 2, `curl -s localhost:3000/` \| `grep -oE 'Test\|회'` |
+
+### 3.2 Manual — browser-only
+
+Open `http://localhost:3000/` and walk through these as a real user. Each item is
+fixture-free once the dev server is up.
+
+| # | Check |
+|---|-------|
+| A | `/new` renders all 7 labelled fields (이름, 빈티지, 구매 가격, 구매 위치, 시음 날짜, 평점, 맛 메모) + file input + 저장/취소 buttons. |
+| B | Picking an image via the file input shows "사진 업로드 중…" then "사진 업로드 완료". |
+| C | Submit with blank name → red error under the name field reads **와인 이름을 입력해주세요** (not the raw Zod string). |
+| D | Submit with price `-10` → red error reads **가격은 0보다 커야 합니다**. |
+| E | Submit a duplicate name+vintage → amber box with **같은 이름과 빈티지의 와인이 이미 있습니다** + **기존 와인 보기** link. The link navigates to `/wines/<id>` (404 until T029; that's expected). |
+| F | Pick a text file (e.g. `.txt`) via the file picker → red **사진 업로드 실패** message, other form fields untouched, submit without a photo still works. |
+| G | Type `2050` in vintage → amber hint **미래 빈티지가 맞나요? 저장은 가능합니다** appears live. No submit block. |
+| H | Header search bar: type `foo` + Enter → URL becomes `/?q=foo`; refresh the page, input remains populated. |
+
+### 3.3 Last run log
+
+<!--
+  2026-04-21 — T027 close-out. All 11 automated + 8 manual items verified.
+  Two issues found and fixed on this run:
+  - B initially failed: the upload flow showed the status text but no thumbnail
+    preview. Added a 64×64 <img> pointing at /api/photos/<key>_thumb.jpg that
+    renders alongside "사진 업로드 완료" once the upload succeeds.
+  - C initially failed: the browser's native HTML5 validation ("이 입력란을
+    입력하세요") pre-empted the form submit, so the server's translated copy
+    never had a chance. Added `noValidate` on the <form> so the client defers
+    all field rules to Zod on the server (matching the plan's "server is the
+    single source of truth" principle).
+  After fixes: B ✓ (thumbnail renders), C ✓ (red "와인 이름을 입력해주세요"
+  under the name field). Items A, D, E, F, G, H passed on the first pass.
+-->
+_None yet beyond 2026-04-21; update this block after each full run._
 
 ## 4. Verify User Story 2 (record-on-existing-wine)
 
