@@ -1,0 +1,42 @@
+// Wine Journal — Prisma schema (SQLite, single-user MVP).
+// Matches specs/001-wine-journal/data-model.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Wine {
+  id             String   @id @default(uuid())
+  displayName    String
+  normalizedName String
+  vintage        Int?
+  coverPhotoKey  String?
+  createdAt      DateTime @default(now())
+  records        Record[]
+
+  @@unique([normalizedName, vintage])
+  @@index([normalizedName])
+  @@map("wines")
+}
+
+model Record {
+  id            String   @id @default(uuid())
+  wineId        String
+  wine          Wine     @relation(fields: [wineId], references: [id], onDelete: Cascade)
+  tastingDate   DateTime
+  price         Float
+  purchasePlace String?
+  rating        Int?
+  notes         String?
+  photoKey      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([wineId, tastingDate(sort: Desc)])
+  @@map("records")
+}
