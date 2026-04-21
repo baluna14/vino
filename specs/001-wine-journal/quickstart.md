@@ -203,6 +203,56 @@ _None yet beyond 2026-04-21; update this block after each full run._
   T046 UI-grouping decision.
 -->
 
+<!--
+  2026-04-21 — Phase 7 (edit/delete records, T042–T045) close-out.
+
+  Automated (9/9, curl + sqlite3):
+    1. DELETE non-last record → wine stays, record count drops.
+    2. DELETE last record → wine auto-deleted (FR-023).
+    3. DELETE last record with photo → photo files also cleaned.
+    4. PATCH basic field (price only) → wineId unchanged, wineMerged=false.
+    5. PATCH name change → merge into existing target, source cascade.
+    6a. PATCH vintage null → integer → re-key works (NV→2019).
+    6b. PATCH vintage integer → null → re-key works (2020→NV).
+    7. PATCH name change to existing wine's key → silent merge (200,
+       not 409).
+    8. PATCH photo swap → DB updated + OLD photo file deleted, NEW
+       retained.
+    9. Photo policy on errors: 422 keeps photo (retry-able),
+       404 deletes photo (server-state problem).
+
+  Manual (10/10, user-verified):
+    A. Home has 2 cards, Margaux detail shows 2-record timeline with
+       photo on the first entry, Petrus has 1 record.
+    B. 편집 on 2nd Margaux record → pre-filled edit form.
+    C. Change price 520→540 → redirect to detail, timeline reflects.
+    D. 편집 on 1st Margaux record → photo preview renders with "현재
+       사진" label.
+    E. Change name to "Chateau Lafite" → redirects to the NEW Lafite
+       wine detail (merge-on-edit created the target).
+    F. Home now lists 3 wines (Margaux 1-record, Lafite 1-record,
+       Petrus 1-record).
+    G. Delete Petrus's only record → confirm("…와인도 함께 사라집니다…")
+       → redirects to /, Petrus gone.
+    H. Delete a non-last record → plain confirm → redirects to
+       detail page still showing remaining records.
+    I. Add a photo to a no-photo record → timeline now shows the
+       thumbnail.
+    J. Replace existing photo → timeline shows the new thumbnail.
+
+  Bug caught during manual B (before fix): 저장 returned 422 with
+  purchaseLocation:"expected string, received null". Root cause was
+  a latent T012 oversight — recordBase marked tastingNote /
+  purchaseLocation / photoKey optional but not nullable. Create
+  forms dodged the problem by omitting empty keys; edit form sends
+  explicit null to mean "clear this value", which hit the gap.
+  Fixed in commit c368a7b (widened to .nullable().optional()) plus
+  a schemas.test case and type coercion touch-ups in the create
+  handlers. T046 polish gained a "schemas nullable/optional audit"
+  sub-bullet so the same class of bug doesn't slip in on future
+  schema additions.
+-->
+
 ## 4. Verify User Story 2 (record-on-existing-wine)
 
 ```bash
