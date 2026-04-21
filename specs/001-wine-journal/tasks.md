@@ -169,7 +169,9 @@ flows, but this phase MUST ship alongside US1/US2 to meet the spec's requirement
 **Purpose**: Tidy-ups that make the app pleasant to use without affecting the
 acceptance set.
 
-- [ ] T046 [P] Write a minimal `README.md` at repo root pointing to `specs/001-wine-journal/quickstart.md` for local setup
+- [ ] T046 [P] Write a minimal `README.md` at repo root pointing to `specs/001-wine-journal/quickstart.md` for local setup. While here, reconcile two doc drifts carried over from earlier phases:
+  - `specs/001-wine-journal/quickstart.md`: change `cp .env.example .env.local` → `cp .env.example .env` (Prisma CLI reads `.env` only, not `.env.local`; fixed in T008).
+  - `specs/001-wine-journal/data-model.md`: replace the trigger-based SQL example (`CREATE TRIGGER records_price_positive …`) with the CHECK-constraint approach actually shipped in migration `20260421021955_add_record_checks` (FR-017/FR-018 enforced as native CHECK via table-rebuild).
 - [ ] T047 [P] Verify copy matches SC-005 in `app/new/page.tsx`, `app/page.tsx`, and delete-confirm dialogs (exact strings: "기록이 없습니다", "검색 결과 없음", "사진 업로드 실패")
 - [ ] T048 [P] Add a favicon and `app/not-found.tsx` (generic 404) for wines/records whose IDs don't exist
 - [ ] T049 Cross-browser sanity check: desktop Chrome + mobile Safari (iOS simulator or real device) — wine list, detail, create flows (manual; no Playwright in MVP)
