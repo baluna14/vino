@@ -186,7 +186,7 @@ acceptance set.
 - [x] T047 [P] Verify copy matches SC-005 in `app/new/page.tsx`, `app/page.tsx`, and delete-confirm dialogs (exact strings: "기록이 없습니다", "검색 결과 없음", "사진 업로드 실패"). **Audit passed**: all three strings present verbatim at the expected surfaces. "기록이 없습니다" in app/page.tsx (empty home) + app/wines/[id]/page.tsx (defensive empty timeline) + components/VintageCompareTable.tsx (defensive). "검색 결과 없음" in app/page.tsx (search empty state). "사진 업로드 실패" in all three forms (create/add/edit) with consistent retry-or-skip guidance.
 - [x] T048 [P] Add a favicon and `app/not-found.tsx` (generic 404) for wines/records whose IDs don't exist. **Scope trim**: 404 page added; favicon deferred — Next's built-in default favicon is fine for MVP, custom branding belongs to a real design pass, not polish.
 - [ ] T049 Cross-browser sanity check: desktop Chrome + mobile Safari (iOS simulator or real device) — wine list, detail, create flows (manual; no Playwright in MVP)
-- [ ] T050 Run `pnpm vitest run` once more and confirm all three unit test files pass
+- [x] T050 Run `pnpm vitest run` once more and confirm all three unit test files pass. **Four files now** (normalize, schemas, errors, records-cascade) / **55 tests** / all green under the full `pnpm check` (lint + format + typecheck + tests).
 
 ---
 
