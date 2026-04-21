@@ -173,6 +173,7 @@ acceptance set.
   - `specs/001-wine-journal/quickstart.md`: change `cp .env.example .env.local` → `cp .env.example .env` (Prisma CLI reads `.env` only, not `.env.local`; fixed in T008).
   - `specs/001-wine-journal/data-model.md`: replace the trigger-based SQL example (`CREATE TRIGGER records_price_positive …`) with the CHECK-constraint approach actually shipped in migration `20260421021955_add_record_checks` (FR-017/FR-018 enforced as native CHECK via table-rebuild).
   - `specs/001-wine-journal/contracts/api.md` + `contracts/openapi.yaml`: add `PHOTO_PROCESSING_FAILED` to the error-code inventory (sharp decode failure / missing libheif support / corrupt image). Introduced by `lib/photos.ts` in T013. Consider HTTP 422 (input effectively rejected) over 500 since the cause is a bad client payload, not a server bug.
+  - vintage=null duplicate detection: verify SQLite compound-unique NULL semantics work as intended (SQLite treats NULLs as distinct in unique indexes by default — two non-vintage bottles with the same name could bypass the UNIQUE constraint). Either add a partial-index workaround or document the limitation.
 - [ ] T047 [P] Verify copy matches SC-005 in `app/new/page.tsx`, `app/page.tsx`, and delete-confirm dialogs (exact strings: "기록이 없습니다", "검색 결과 없음", "사진 업로드 실패")
 - [ ] T048 [P] Add a favicon and `app/not-found.tsx` (generic 404) for wines/records whose IDs don't exist
 - [ ] T049 Cross-browser sanity check: desktop Chrome + mobile Safari (iOS simulator or real device) — wine list, detail, create flows (manual; no Playwright in MVP)
