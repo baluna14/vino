@@ -98,12 +98,12 @@ entries and a 2-point price-trend line.
 
 ### Implementation for User Story 2
 
-- [ ] T028 [US2] Implement `POST /api/wines/[id]/records` in `app/api/wines/[id]/records/route.ts`: validate with `RecordInputSchema`, look up wine (404 if missing), create Record via Prisma. On DB failure after photo save, delete the orphan file
-- [ ] T029 [US2] Implement `GET /api/wines/[id]` in `app/api/wines/[id]/route.ts`: returns `{ wine, records, priceTrend, vintages }` per `contracts/api.md`. Compute `priceTrend` and `vintages` (grouped by `normalizedName`) with Prisma queries in the handler — no service layer
-- [ ] T030 [P] [US2] Build `components/Timeline.tsx` — vertical list of records ordered newest-first with date, price, rating, notes, optional photo thumbnail
-- [ ] T031 [P] [US2] Build `components/PriceTrendChart.tsx` (client component) — Recharts `LineChart` with date on X, price on Y. Under 2 records → render "데이터 부족" + list fallback instead of chart
-- [ ] T032 [US2] Build `app/wines/[id]/page.tsx` server component: queries Prisma directly (matches plan.md structure decision — server pages query Prisma, not the JSON API) for `wine + records + priceTrend + vintages`; renders header, `<Timeline />`, `<PriceTrendChart />`, and a "기록 추가" button linking to an add-record form
-- [ ] T033 [US2] Add the add-record form at `app/wines/[id]/records/new/page.tsx` (client component). Same photo-first upload flow as US1; POSTs to `/api/wines/[id]/records`; on 201 redirects back to `/wines/[id]`
+- [x] T028 [US2] Implement `POST /api/wines/[id]/records` in `app/api/wines/[id]/records/route.ts`: validate with `RecordInputSchema`, look up wine (404 if missing), create Record via Prisma. On DB failure after photo save, delete the orphan file
+- [x] T029 [US2] Implement `GET /api/wines/[id]` in `app/api/wines/[id]/route.ts`: returns `{ wine, records, priceTrend, vintages }` per `contracts/api.md`. Compute `priceTrend` and `vintages` (grouped by `normalizedName`) with Prisma queries in the handler — no service layer
+- [x] T030 [P] [US2] Build `components/Timeline.tsx` — vertical list of records ordered newest-first with date, price, rating, notes, optional photo thumbnail
+- [x] T031 [P] [US2] Build `components/PriceTrendChart.tsx` (client component) — Recharts `LineChart` with date on X, price on Y. Under 2 records → render "데이터 부족" + list fallback instead of chart
+- [x] T032 [US2] Build `app/wines/[id]/page.tsx` server component: queries Prisma directly (matches plan.md structure decision — server pages query Prisma, not the JSON API) for `wine + records + priceTrend + vintages`; renders header, `<Timeline />`, `<PriceTrendChart />`, and a "기록 추가" button linking to an add-record form
+- [x] T033 [US2] Add the add-record form at `app/wines/[id]/records/new/page.tsx` (client component). Same photo-first upload flow as US1; POSTs to `/api/wines/[id]/records`; on 201 redirects back to `/wines/[id]`
 
 **Checkpoint**: US2 fully functional — history and price trend come alive with 2+ records.
 
@@ -174,6 +174,7 @@ acceptance set.
   - `specs/001-wine-journal/data-model.md`: replace the trigger-based SQL example (`CREATE TRIGGER records_price_positive …`) with the CHECK-constraint approach actually shipped in migration `20260421021955_add_record_checks` (FR-017/FR-018 enforced as native CHECK via table-rebuild).
   - `specs/001-wine-journal/contracts/api.md` + `contracts/openapi.yaml`: add `PHOTO_PROCESSING_FAILED` to the error-code inventory (sharp decode failure / missing libheif support / corrupt image). Introduced by `lib/photos.ts` in T013. Consider HTTP 422 (input effectively rejected) over 500 since the cause is a bad client payload, not a server bug.
   - vintage=null duplicate detection: verify SQLite compound-unique NULL semantics work as intended (SQLite treats NULLs as distinct in unique indexes by default — two non-vintage bottles with the same name could bypass the UNIQUE constraint). Either add a partial-index workaround or document the limitation.
+  - "빈티지 비교" button visibility gate: T032 shows the link when a sibling wine with the same normalizedName exists (total wines with that name ≥ 2). Judgment call; not in spec. Either lift the rule into the spec or drop this note.
   - home sort: currently `wine.createdAt DESC` (T024). Consider re-sorting by latest `record.tastingDate DESC` for better UX — puts recently-tasted wines first regardless of when the Wine row was first created. Costs one extra join/subquery; deferred to polish so MVP stays on straight `findMany`.
 - [ ] T047 [P] Verify copy matches SC-005 in `app/new/page.tsx`, `app/page.tsx`, and delete-confirm dialogs (exact strings: "기록이 없습니다", "검색 결과 없음", "사진 업로드 실패")
 - [ ] T048 [P] Add a favicon and `app/not-found.tsx` (generic 404) for wines/records whose IDs don't exist

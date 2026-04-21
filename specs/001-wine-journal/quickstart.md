@@ -101,6 +101,45 @@ fixture-free once the dev server is up.
 -->
 _None yet beyond 2026-04-21; update this block after each full run._
 
+<!--
+  2026-04-21 — Phase 4 (US2) close-out. Same automated/manual split, this
+  time for the wine detail + add-record + price-trend flow.
+
+  Automated (8/8):
+    1. Seed wine via POST /api/wines.
+    2. GET /api/wines/<id> returns records[1] + priceTrend[1] + vintages[1].
+    3. POST /api/wines/<id>/records (2nd record, different tastingDate + price).
+    4. GET again: records.length=2, priceTrend oldest-first, vintages aggregates
+       recomputed (recordCount 2, min/max spread, avg rating).
+    5. POST with price=0 → 422 fields.price.
+    6. POST to bogus wineId with photoKey → 404 + orphan photo cleaned up.
+    7. GET bogus wineId → 404 NOT_FOUND.
+    8. Seed 2nd vintage of the same normalizedName → vintages on the first
+       wine grows to length=2 with both wines summarized.
+
+  Manual (8/8, user-verified):
+    A. Home card click → detail page renders (header + price 추이 + Timeline).
+    B. "기록 추가" → /wines/:id/records/new loads (no name/vintage fields).
+    C. Submit new record → back on detail, Timeline has 2 entries,
+       PriceTrendChart shows 2-point chart.
+    D. Submit with price=-5 → red "가격은 0보다 커야 합니다".
+    E. PriceTrendChart tooltip works on hover.
+    F. Single-vintage wine hides "빈티지 비교" button.
+    G. After adding a 2nd vintage, button appears; clicking hits /wines/compare
+       which 404s (expected — T039).
+    H. Timeline entries with photo render the 64×64 thumbnail; without photo,
+       just the text block.
+
+  Gate decision confirmed during audit: "빈티지 비교" button is shown when
+  ≥1 sibling wine with the same normalizedName exists (i.e. total wines
+  with that name ≥ 2). Judgment call; not in spec. T046 may formalize or
+  leave as-is.
+
+  Bonus fix this round: wrap <SearchBar /> in <Suspense> in the root layout
+  so useSearchParams() doesn't bail out of static prerender. Not tied to a
+  task bullet; landed as a standalone fix() commit.
+-->
+
 ## 4. Verify User Story 2 (record-on-existing-wine)
 
 ```bash
