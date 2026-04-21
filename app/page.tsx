@@ -1,10 +1,18 @@
+/*
+ * Home — wine list.
+ *
+ * This page is a placeholder scaffold. US1 (T024) replaces this with a
+ * server component that queries Prisma for the wine list and renders
+ * <WineCard /> entries or the "기록이 없습니다" empty state.
+ */
 export default function HomePage() {
   return (
-    <main className="mx-auto max-w-4xl p-6">
-      <h1 className="text-2xl font-semibold">Wine Journal</h1>
+    <section>
+      <h1 className="text-2xl font-semibold">와인 목록</h1>
       <p className="mt-2 text-sm text-neutral-600">
-        프로젝트 초기화 완료. 다음 태스크(T002+)에서 화면을 채웁니다.
+        기록이 없습니다.{" "}
+        {/* TODO(T024): swap placeholder copy for the real empty state + "새 와인 추가" CTA. */}
       </p>
-    </main>
+    </section>
   );
 }

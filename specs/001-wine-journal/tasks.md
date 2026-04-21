@@ -49,7 +49,7 @@ every user-story phase.
 - [ ] T011 [P] Implement name normalization in `lib/normalize.ts`: `lowercase → NFD + strip diacritics → collapse runs of whitespace → trim`. Export `normalizeName(input: string): string`
 - [ ] T012 [P] Define Zod request schemas in `lib/schemas.ts`: `RecordInputSchema`, `RecordPatchSchema`, `CreateWineRequestSchema`. Enforce `price > 0`, `rating ∈ 1..5 | null`, non-empty `name` after trim. Reference `specs/001-wine-journal/contracts/api.md`
 - [ ] T013 [P] Implement photo helper in `lib/photos.ts`: `savePhoto(file: File)` (writes original + 400×400 thumbnail via `sharp`, HEIC→JPEG conversion, 10 MB limit, allowed MIME list), `readPhoto(key)`, `deletePhoto(key)`. Files land under `./data/photos/`
-- [ ] T014 [P] Create root layout in `app/layout.tsx` with Tailwind base styles and global `<SearchBar />` slot in the header
+- [ ] T014 [P] Create root layout in `app/layout.tsx` with Tailwind base styles and a reserved header slot where `<SearchBar />` will mount in US3. Layout stays a server component; a placeholder element (comment + empty space) holds the slot — the real `<SearchBar />` lands in T023/T038. **Scope trimmed in this session**: the original wording "global `<SearchBar />` slot" was reading as "build the SearchBar", which duplicates Phase 5 (T023, T034–T038). Building only the slot here avoids the overlap and keeps the component's lifecycle inside US3's story boundary.
 - [ ] T015 [P] Create shared error-response helper (small inline function in `lib/schemas.ts` or a dedicated `lib/errors.ts`) that formats `{ error: { code, message, fields? } }` per the API contract
 - [ ] T016 Bootstrap local data dirs on first run: `mkdir -p data/photos` — documented in README/quickstart and enforced by `lib/photos.ts` (create on first write)
 
@@ -172,6 +172,7 @@ acceptance set.
 - [ ] T046 [P] Write a minimal `README.md` at repo root pointing to `specs/001-wine-journal/quickstart.md` for local setup. While here, reconcile two doc drifts carried over from earlier phases:
   - `specs/001-wine-journal/quickstart.md`: change `cp .env.example .env.local` → `cp .env.example .env` (Prisma CLI reads `.env` only, not `.env.local`; fixed in T008).
   - `specs/001-wine-journal/data-model.md`: replace the trigger-based SQL example (`CREATE TRIGGER records_price_positive …`) with the CHECK-constraint approach actually shipped in migration `20260421021955_add_record_checks` (FR-017/FR-018 enforced as native CHECK via table-rebuild).
+  - `specs/001-wine-journal/contracts/api.md` + `contracts/openapi.yaml`: add `PHOTO_PROCESSING_FAILED` to the error-code inventory (sharp decode failure / missing libheif support / corrupt image). Introduced by `lib/photos.ts` in T013. Consider HTTP 422 (input effectively rejected) over 500 since the cause is a bad client payload, not a server bug.
 - [ ] T047 [P] Verify copy matches SC-005 in `app/new/page.tsx`, `app/page.tsx`, and delete-confirm dialogs (exact strings: "기록이 없습니다", "검색 결과 없음", "사진 업로드 실패")
 - [ ] T048 [P] Add a favicon and `app/not-found.tsx` (generic 404) for wines/records whose IDs don't exist
 - [ ] T049 Cross-browser sanity check: desktop Chrome + mobile Safari (iOS simulator or real device) — wine list, detail, create flows (manual; no Playwright in MVP)
