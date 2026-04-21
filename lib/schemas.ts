@@ -16,13 +16,17 @@ import { z } from "zod";
 
 // Shared Record body — the fields that appear on both create and
 // existing-wine record endpoints.
+// Nullable on the free-text / optional fields so the edit form
+// (T043) can send `null` to mean "clear this previously-set value".
+// Create forms (T025/T033) simply omit the key when empty — both
+// shapes parse cleanly.
 const recordBase = z.object({
   price: z.number().positive(),
   rating: z.number().int().min(1).max(5).nullable().optional(),
   tastingDate: z.string().datetime().optional(),
-  tastingNote: z.string().max(5000).optional(),
-  purchaseLocation: z.string().max(255).optional(),
-  photoKey: z.string().optional(),
+  tastingNote: z.string().max(5000).nullable().optional(),
+  purchaseLocation: z.string().max(255).nullable().optional(),
+  photoKey: z.string().nullable().optional(),
 });
 
 // POST /api/wines — creates a Wine and its first Record atomically (US1).

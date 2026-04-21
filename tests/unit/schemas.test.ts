@@ -84,6 +84,17 @@ describe("CreateWineWithRecordSchema", () => {
     expect(r.success).toBe(true);
   });
 
+  it("accepts null on clearable free-text fields (tastingNote, purchaseLocation, photoKey)", () => {
+    const r = CreateWineWithRecordSchema.safeParse({
+      name: "X",
+      price: 10,
+      tastingNote: null,
+      purchaseLocation: null,
+      photoKey: null,
+    });
+    expect(r.success).toBe(true);
+  });
+
   it("rejects non-integer vintage", () => {
     const r = CreateWineWithRecordSchema.safeParse({ name: "X", price: 10, vintage: 2018.5 });
     expect(r.success).toBe(false);

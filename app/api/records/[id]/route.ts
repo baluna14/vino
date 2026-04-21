@@ -66,7 +66,9 @@ export async function PATCH(
     return errorResponse("INTERNAL", "Failed to parse request");
   }
 
-  const newPhotoKey = input.photoKey;
+  // photoKey can now be null (edit form sends null to clear).
+  // Only a non-empty string is a candidate for orphan cleanup.
+  const newPhotoKey = input.photoKey ?? undefined;
   let newPhotoToCleanup: string | undefined = newPhotoKey;
   let oldPhotoToCleanup: string | undefined;
   let statusCode = 500;

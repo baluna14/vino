@@ -106,7 +106,7 @@ export async function POST(req: Request): Promise<NextResponse> {
     return errorResponse("INTERNAL", "Failed to parse request");
   }
 
-  let photoToCleanup: string | undefined = input.photoKey;
+  let photoToCleanup: string | undefined = input.photoKey ?? undefined;
 
   try {
     const normalized = normalizeName(input.name);

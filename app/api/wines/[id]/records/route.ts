@@ -41,7 +41,7 @@ export async function POST(
     return errorResponse("INTERNAL", "Failed to parse request");
   }
 
-  let photoToCleanup: string | undefined = input.photoKey;
+  let photoToCleanup: string | undefined = input.photoKey ?? undefined;
 
   try {
     const wine = await prisma.wine.findUnique({ where: { id }, select: { id: true } });
