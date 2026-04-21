@@ -141,9 +141,9 @@ shows both vintages side by side.
 
 ### Implementation for User Story 4
 
-- [ ] T039 [US4] Add `app/wines/compare/page.tsx` server component: reads `?name=<normalized>` from the query, queries Prisma for all wines sharing the `normalizedName` plus their records aggregated per vintage, renders a comparison table (reuses `vintages` aggregation logic from T029 — inline both places; extract only if a third caller appears)
-- [ ] T040 [P] [US4] Build `components/VintageCompareTable.tsx`: one column per vintage with `avgRating`, `minPrice`, `maxPrice`, `recordCount`, and a sample note
-- [ ] T041 [US4] Add "빈티지 비교" entry points per research.md §R5: (a) link on `app/wines/[id]/page.tsx` shown only when another wine with the same `normalizedName` and different vintage exists; (b) link on each search-result group header in `app/page.tsx` when the group contains ≥2 wines with different vintages
+- [x] T039 [US4] Add `app/wines/compare/page.tsx` server component: reads `?name=<normalized>` from the query, queries Prisma for all wines sharing the `normalizedName` plus their records aggregated per vintage, renders a comparison table (reuses `vintages` aggregation logic from T029 — inline both places; extract only if a third caller appears)
+- [x] T040 [P] [US4] Build `components/VintageCompareTable.tsx`: one column per vintage with `avgRating`, `minPrice`, `maxPrice`, `recordCount`, and a sample note
+- [x] T041 [US4] Add "빈티지 비교" entry points per research.md §R5: (a) link on `app/wines/[id]/page.tsx` shown only when another wine with the same `normalizedName` and different vintage exists; (b) link on each search-result group header in `app/page.tsx` when the group contains ≥2 wines with different vintages. **Closed partial**: (a) shipped in T032 (gate = `siblingCount > 0`). (b) is blocked on the T046 "UI ↔ API grouping split" decision — today the home page renders a flat card list in both search and non-search branches, so there are no group headers to hang a link on. Once T046 decides whether the home page gains visual group headers, (b) becomes a one-line addition (or is dropped with the grouping approach itself).
 
 **Checkpoint**: US4 fully functional — vintage comparison is reachable from both entry points.
 
